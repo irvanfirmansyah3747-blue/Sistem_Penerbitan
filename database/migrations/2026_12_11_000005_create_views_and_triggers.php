@@ -30,24 +30,29 @@ return new class extends Migration
             INNER JOIN tahapan t ON n.tahapan_id = t.id_tahapan
         ");
 
-        DB::unprepared('DROP TRIGGER IF EXISTS trg_naskah_after_update_tahapan');
-        DB::unprepared("
-            CREATE TRIGGER trg_naskah_after_update_tahapan
-            AFTER UPDATE ON naskah
-            FOR EACH ROW
-            BEGIN
-                IF OLD.tahapan_id <> NEW.tahapan_id THEN
-                    INSERT INTO riwayat_tahapan (naskah_id, tahapan_id, user_id, catatan_aktivitas, created_at)
-                    VALUES (
-                        NEW.id_naskah,
-                        NEW.tahapan_id,
-                        COALESCE(@log_user_id, NEW.user_id),
-                        COALESCE(@log_aktivitas, CONCAT('Naskah dipindahkan ke tahapan ID ', NEW.tahapan_id)),
-                        NOW()
-                    );
-                END IF;
-            END
-        ");
+        try {
+            DB::unprepared('DROP TRIGGER IF EXISTS trg_naskah_after_update_tahapan');
+            DB::unprepared("
+                CREATE TRIGGER trg_naskah_after_update_tahapan
+                AFTER UPDATE ON naskah
+                FOR EACH ROW
+                BEGIN
+                    IF OLD.tahapan_id <> NEW.tahapan_id THEN
+                        INSERT INTO riwayat_tahapan (naskah_id, tahapan_id, user_id, catatan_aktivitas, created_at)
+                        VALUES (
+                            NEW.id_naskah,
+                            NEW.tahapan_id,
+                            COALESCE(@log_user_id, NEW.user_id),
+                            COALESCE(@log_aktivitas, CONCAT('Naskah dipindahkan ke tahapan ID ', NEW.tahapan_id)),
+                            NOW()
+                        );
+                    END IF;
+                END
+            ");
+        } catch (\Throwable $e) {
+            // Mesin database tertentu seperti TiDB Cloud tidak mendukung CREATE TRIGGER;
+            // pencatatan riwayat_tahapan ditangani otomatis melalui transaksi di KanbanController.
+        }
     }
 
     public function down(): void

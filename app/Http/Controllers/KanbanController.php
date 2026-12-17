@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\BerkasNaskah;
 use App\Models\Naskah;
+use App\Models\RiwayatTahapan;
 use App\Models\Tahapan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -100,6 +101,26 @@ class KanbanController extends Controller
                 }
 
                 $naskah->update($updateFields);
+
+                // Fallback untuk database tanpa dukungan MySQL Trigger (seperti TiDB Cloud)
+                if ($oldTahapId !== $targetTahap->id_tahapan) {
+                    $hasTrigger = false;
+                    try {
+                        $hasTrigger = !empty(DB::select("SHOW TRIGGERS WHERE `Trigger` = 'trg_naskah_after_update_tahapan'"));
+                    } catch (\Throwable $e) {
+                        $hasTrigger = false;
+                    }
+
+                    if (!$hasTrigger) {
+                        RiwayatTahapan::create([
+                            'naskah_id' => $naskah->id_naskah,
+                            'tahapan_id' => $targetTahap->id_tahapan,
+                            'user_id' => $user->id_users,
+                            'catatan_aktivitas' => $aktivitas,
+                            'created_at' => now(),
+                        ]);
+                    }
+                }
 
                 // Sinkronkan urutan seluruh kartu di kolom tujuan jika dikirim dari Drag & Drop
                 if (!empty($data['ordered_ids'])) {

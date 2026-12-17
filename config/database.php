@@ -60,7 +60,25 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                (PHP_VERSION_ID >= 80500 ? Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
+                (PHP_VERSION_ID >= 80500 ? Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => (function () {
+                    $ca = env('MYSQL_ATTR_SSL_CA');
+                    if ($ca && $ca !== 'auto') {
+                        return $ca;
+                    }
+                    if ($ca === 'auto' || env('DB_SSL_MODE') === 'REQUIRED' || str_contains((string) env('DB_HOST'), 'tidbcloud.com')) {
+                        foreach ([
+                            '/etc/ssl/certs/ca-certificates.crt',
+                            '/etc/pki/tls/certs/ca-bundle.crt',
+                            'C:\\xampp\\apache\\bin\\curl-ca-bundle.crt',
+                        ] as $candidate) {
+                            if (file_exists($candidate)) {
+                                return $candidate;
+                            }
+                        }
+                    }
+
+                    return null;
+                })(),
             ]) : [],
         ],
 
@@ -80,7 +98,25 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                (PHP_VERSION_ID >= 80500 ? Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
+                (PHP_VERSION_ID >= 80500 ? Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => (function () {
+                    $ca = env('MYSQL_ATTR_SSL_CA');
+                    if ($ca && $ca !== 'auto') {
+                        return $ca;
+                    }
+                    if ($ca === 'auto' || env('DB_SSL_MODE') === 'REQUIRED' || str_contains((string) env('DB_HOST'), 'tidbcloud.com')) {
+                        foreach ([
+                            '/etc/ssl/certs/ca-certificates.crt',
+                            '/etc/pki/tls/certs/ca-bundle.crt',
+                            'C:\\xampp\\apache\\bin\\curl-ca-bundle.crt',
+                        ] as $candidate) {
+                            if (file_exists($candidate)) {
+                                return $candidate;
+                            }
+                        }
+                    }
+
+                    return null;
+                })(),
             ]) : [],
         ],
 
