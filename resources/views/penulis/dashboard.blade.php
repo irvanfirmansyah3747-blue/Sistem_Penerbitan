@@ -123,9 +123,9 @@
                         </div>
                     </div>
 
-                    <!-- Connected Stepper 7 Tahap -->
+                    <!-- Connected Dynamic Stepper -->
                     <div class="py-6 overflow-x-auto">
-                        <div class="min-w-[600px] grid grid-cols-7 gap-2 relative">
+                        <div class="min-w-[640px] grid grid-flow-col auto-cols-[minmax(78px,1fr)] gap-2 relative">
                             @foreach ($tahapanList as $t)
                                 @php
                                     $done = $t->urutan < $urutanAktif;
@@ -272,8 +272,8 @@
 
 <!-- Modal Ajukan Naskah Baru -->
 <div id="modal-ajukan" class="{{ $errors->any() ? '' : 'hidden' }} fixed inset-0 bg-slate-900/50 backdrop-blur-[1px] z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-slate-200">
-        <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden border border-slate-200">
+        <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center shrink-0">
             <div>
                 <h2 class="text-base font-bold text-slate-900">Ajukan Naskah Buku Baru</h2>
                 <p class="text-xs text-slate-500">Isi judul buku dan lampirkan 3 dokumen persyaratan awal</p>
@@ -284,7 +284,7 @@
             </button>
         </div>
 
-        <div class="p-6">
+        <div class="p-6 overflow-y-auto">
             @if ($errors->any())
                 <div class="mb-4 bg-rose-50 border border-rose-200 text-rose-700 px-3.5 py-2.5 rounded-xl text-xs font-medium">
                     {{ $errors->first() }}

@@ -9,6 +9,7 @@ use App\Models\Tahapan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class KanbanController extends Controller
 {
@@ -146,10 +147,28 @@ class KanbanController extends Controller
         });
 
         if ($request->expectsJson()) {
-            return response()->json(['status' => 'ok', 'message' => 'Tahapan naskah diperbarui.']);
+            return response()->json([
+                'status' => 'ok',
+                'kode_naskah' => $naskah->kode_naskah,
+                'nama_tahapan' => $targetTahap->nama_tahapan,
+                'message' => "Naskah {$naskah->kode_naskah} dipindahkan ke {$targetTahap->nama_tahapan}.",
+            ]);
         }
 
         return back()->with('success', "Naskah {$naskah->kode_naskah} dipindahkan ke {$targetTahap->nama_tahapan}.");
+    }
+
+    public function updateCatatan(Request $request, Naskah $naskah)
+    {
+        $data = $request->validate([
+            'catatan_penerbit' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $naskah->update([
+            'catatan_penerbit' => $data['catatan_penerbit'] ?? null,
+        ]);
+
+        return back()->with('success', "Catatan penerbit untuk naskah {$naskah->kode_naskah} berhasil disimpan.");
     }
 
     public function uploadBerkas(Request $request, Naskah $naskah)
@@ -172,6 +191,30 @@ class KanbanController extends Controller
             'created_at' => now(),
         ]);
 
-        return back()->with('success', "Berkas {$data['jenis_berkas']} berhasil diunggah.");
+        $label = BerkasNaskah::JENIS_LABELS[$data['jenis_berkas']] ?? $data['jenis_berkas'];
+
+        return back()->with('success', "Dokumen '{$label}' berhasil diunggah.");
+    }
+
+    public function destroy(Naskah $naskah)
+    {
+        $kode = $naskah->kode_naskah;
+        $tahapId = $naskah->tahapan_id;
+
+        if (Storage::disk('local')->exists("naskah/{$kode}")) {
+            Storage::disk('local')->deleteDirectory("naskah/{$kode}");
+        }
+
+        DB::transaction(function () use ($naskah, $tahapId) {
+            // Menghapus naskah otomatis memicu ON DELETE CASCADE pada berkas_naskah dan riwayat_tahapan
+            $naskah->delete();
+
+            $sisa = Naskah::where('tahapan_id', $tahapId)->orderBy('urutan_kartu')->pluck('id_naskah');
+            foreach ($sisa as $idx => $idKartu) {
+                Naskah::where('id_naskah', $idKartu)->update(['urutan_kartu' => $idx + 1]);
+            }
+        });
+
+        return back()->with('success', "Naskah {$kode} beserta seluruh berkas dan riwayatnya berhasil dihapus.");
     }
 }

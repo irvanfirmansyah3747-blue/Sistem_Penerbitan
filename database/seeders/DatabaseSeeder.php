@@ -39,9 +39,10 @@ class DatabaseSeeder extends Seeder
             ['id_tahapan' => 2, 'nama_tahapan' => 'Tinjauan Marketing', 'urutan' => 2, 'keterangan_status' => 'Naskah sedang ditinjau oleh Divisi Marketing'],
             ['id_tahapan' => 3, 'nama_tahapan' => 'Editing', 'urutan' => 3, 'keterangan_status' => 'Naskah dalam proses penyuntingan oleh Editor'],
             ['id_tahapan' => 4, 'nama_tahapan' => 'Layout', 'urutan' => 4, 'keterangan_status' => 'Naskah sedang ditata tata letak isinya oleh Layouter'],
-            ['id_tahapan' => 5, 'nama_tahapan' => 'Pengajuan ISBN', 'urutan' => 5, 'keterangan_status' => 'Naskah sedang diajukan nomor ISBN ke Perpusnas'],
-            ['id_tahapan' => 6, 'nama_tahapan' => 'Desain Sampul', 'urutan' => 6, 'keterangan_status' => 'Pembuatan desain sampul dan pencantuman label ISBN'],
-            ['id_tahapan' => 7, 'nama_tahapan' => 'Siap Cetak', 'urutan' => 7, 'keterangan_status' => 'Naskah final telah selesai dan siap dikirim untuk dicetak'],
+            ['id_tahapan' => 5, 'nama_tahapan' => 'Desain Sampul', 'urutan' => 5, 'keterangan_status' => 'Naskah sedang dibuatkan desain sampul (cover) oleh Layouter'],
+            ['id_tahapan' => 6, 'nama_tahapan' => 'Pengajuan ISBN', 'urutan' => 6, 'keterangan_status' => 'Naskah sedang diajukan permohonan nomor ISBN ke Perpusnas'],
+            ['id_tahapan' => 7, 'nama_tahapan' => 'Penginputan ISBN', 'urutan' => 7, 'keterangan_status' => 'Nomor dan barcode ISBN sedang diinputkan ke desain sampul dan halaman copyright'],
+            ['id_tahapan' => 8, 'nama_tahapan' => 'Siap Cetak', 'urutan' => 8, 'keterangan_status' => 'Naskah final ber-ISBN telah selesai dan siap dikirim untuk dicetak'],
         ]);
 
         DB::table('naskah')->insert([
@@ -60,7 +61,7 @@ class DatabaseSeeder extends Seeder
                 'id_naskah' => 2,
                 'kode_naskah' => 'NGN-2026-002',
                 'user_id' => 1,
-                'tahapan_id' => 7,
+                'tahapan_id' => 8,
                 'judul_naskah' => 'Panduan Praktikum Sistem Informasi',
                 'catatan_penerbit' => 'ISBN 978-634-7669-83-4 sudah terbit dan terpasang di cover.',
                 'urutan_kartu' => 1,
@@ -71,16 +72,15 @@ class DatabaseSeeder extends Seeder
                 'id_naskah' => 3,
                 'kode_naskah' => 'NGN-2026-003',
                 'user_id' => 1,
-                'tahapan_id' => 5,
+                'tahapan_id' => 6,
                 'judul_naskah' => 'Pengembangan Pendidikan Tinggi Islam',
-                'catatan_penerbit' => 'Sedang menunggu persetujuan ISBN dari Perpusnas.',
+                'catatan_penerbit' => 'Desain sampul selesai, sedang menunggu persetujuan ISBN dari Perpusnas.',
                 'urutan_kartu' => 1,
                 'created_at' => $now->copy()->subDays(6),
                 'updated_at' => $now->copy()->subHours(12),
             ],
         ]);
 
-        // Buat berkas fisik sampel di storage/app/private (disk local Laravel 12) agar bisa diunduh saat demo
         $sampleFiles = [
             // NGN-2026-001 (Tahap 4: Layout -> 4 berkas)
             ['naskah_id' => 1, 'kode' => 'NGN-2026-001', 'uploaded_by' => 1, 'tahapan_id' => 1, 'jenis_berkas' => 'naskah_awal', 'nama_file_asli' => 'Naskah_Manajemen_Sekolah.doc', 'created_at' => $now->copy()->subDays(4)],
@@ -88,21 +88,22 @@ class DatabaseSeeder extends Seeder
             ['naskah_id' => 1, 'kode' => 'NGN-2026-001', 'uploaded_by' => 1, 'tahapan_id' => 1, 'jenis_berkas' => 'biografi_penulis', 'nama_file_asli' => 'Profil_Penulis_Anak_Agung.doc', 'created_at' => $now->copy()->subDays(4)],
             ['naskah_id' => 1, 'kode' => 'NGN-2026-001', 'uploaded_by' => 2, 'tahapan_id' => 3, 'jenis_berkas' => 'hasil_editing', 'nama_file_asli' => 'Hasil_Editing_Manajemen_Sekolah_v1.doc', 'created_at' => $now->copy()->subDays(1)],
 
-            // NGN-2026-002 (Tahap 7: Siap Cetak -> 7 berkas lengkap)
+            // NGN-2026-002 (Tahap 8: Siap Cetak -> 7 berkas lengkap)
             ['naskah_id' => 2, 'kode' => 'NGN-2026-002', 'uploaded_by' => 1, 'tahapan_id' => 1, 'jenis_berkas' => 'naskah_awal', 'nama_file_asli' => 'Naskah_Panduan_Praktikum_SI.doc', 'created_at' => $now->copy()->subDays(10)],
             ['naskah_id' => 2, 'kode' => 'NGN-2026-002', 'uploaded_by' => 1, 'tahapan_id' => 1, 'jenis_berkas' => 'surat_keaslian', 'nama_file_asli' => 'Surat_Keaslian_Praktikum_SI.doc', 'created_at' => $now->copy()->subDays(10)],
             ['naskah_id' => 2, 'kode' => 'NGN-2026-002', 'uploaded_by' => 1, 'tahapan_id' => 1, 'jenis_berkas' => 'biografi_penulis', 'nama_file_asli' => 'Profil_Penulis_Praktikum_SI.doc', 'created_at' => $now->copy()->subDays(10)],
             ['naskah_id' => 2, 'kode' => 'NGN-2026-002', 'uploaded_by' => 2, 'tahapan_id' => 3, 'jenis_berkas' => 'hasil_editing', 'nama_file_asli' => 'Hasil_Editing_Praktikum_SI.doc', 'created_at' => $now->copy()->subDays(7)],
             ['naskah_id' => 2, 'kode' => 'NGN-2026-002', 'uploaded_by' => 2, 'tahapan_id' => 4, 'jenis_berkas' => 'hasil_layout', 'nama_file_asli' => 'Hasil_Layout_Praktikum_SI.doc', 'created_at' => $now->copy()->subDays(5)],
-            ['naskah_id' => 2, 'kode' => 'NGN-2026-002', 'uploaded_by' => 2, 'tahapan_id' => 5, 'jenis_berkas' => 'label_isbn', 'nama_file_asli' => 'Label_ISBN_978-634-7669-83-4.doc', 'created_at' => $now->copy()->subDays(3)],
-            ['naskah_id' => 2, 'kode' => 'NGN-2026-002', 'uploaded_by' => 2, 'tahapan_id' => 6, 'jenis_berkas' => 'desain_sampul', 'nama_file_asli' => 'Sampul_Final_Ber_ISBN_Praktikum_SI.doc', 'created_at' => $now->copy()->subDays(2)],
+            ['naskah_id' => 2, 'kode' => 'NGN-2026-002', 'uploaded_by' => 2, 'tahapan_id' => 6, 'jenis_berkas' => 'label_isbn', 'nama_file_asli' => 'Label_ISBN_978-634-7669-83-4.doc', 'created_at' => $now->copy()->subDays(3)],
+            ['naskah_id' => 2, 'kode' => 'NGN-2026-002', 'uploaded_by' => 2, 'tahapan_id' => 7, 'jenis_berkas' => 'desain_sampul', 'nama_file_asli' => 'Sampul_Final_Ber_ISBN_Praktikum_SI.doc', 'created_at' => $now->copy()->subDays(2)],
 
-            // NGN-2026-003 (Tahap 5: Pengajuan ISBN -> 5 berkas)
+            // NGN-2026-003 (Tahap 6: Pengajuan ISBN -> 6 berkas termasuk desain sampul awal)
             ['naskah_id' => 3, 'kode' => 'NGN-2026-003', 'uploaded_by' => 1, 'tahapan_id' => 1, 'jenis_berkas' => 'naskah_awal', 'nama_file_asli' => 'Naskah_Pendidikan_Tinggi_Islam.doc', 'created_at' => $now->copy()->subDays(6)],
             ['naskah_id' => 3, 'kode' => 'NGN-2026-003', 'uploaded_by' => 1, 'tahapan_id' => 1, 'jenis_berkas' => 'surat_keaslian', 'nama_file_asli' => 'Surat_Keaslian_PTI.doc', 'created_at' => $now->copy()->subDays(6)],
             ['naskah_id' => 3, 'kode' => 'NGN-2026-003', 'uploaded_by' => 1, 'tahapan_id' => 1, 'jenis_berkas' => 'biografi_penulis', 'nama_file_asli' => 'Profil_Penulis_PTI.doc', 'created_at' => $now->copy()->subDays(6)],
-            ['naskah_id' => 3, 'kode' => 'NGN-2026-003', 'uploaded_by' => 2, 'tahapan_id' => 3, 'jenis_berkas' => 'hasil_editing', 'nama_file_asli' => 'Hasil_Editing_PTI.doc', 'created_at' => $now->copy()->subDays(3)],
-            ['naskah_id' => 3, 'kode' => 'NGN-2026-003', 'uploaded_by' => 2, 'tahapan_id' => 4, 'jenis_berkas' => 'hasil_layout', 'nama_file_asli' => 'Hasil_Layout_PTI.doc', 'created_at' => $now->copy()->subDays(1)],
+            ['naskah_id' => 3, 'kode' => 'NGN-2026-003', 'uploaded_by' => 2, 'tahapan_id' => 3, 'jenis_berkas' => 'hasil_editing', 'nama_file_asli' => 'Hasil_Editing_PTI.doc', 'created_at' => $now->copy()->subDays(4)],
+            ['naskah_id' => 3, 'kode' => 'NGN-2026-003', 'uploaded_by' => 2, 'tahapan_id' => 4, 'jenis_berkas' => 'hasil_layout', 'nama_file_asli' => 'Hasil_Layout_PTI.doc', 'created_at' => $now->copy()->subDays(2)],
+            ['naskah_id' => 3, 'kode' => 'NGN-2026-003', 'uploaded_by' => 2, 'tahapan_id' => 5, 'jenis_berkas' => 'desain_sampul', 'nama_file_asli' => 'Draf_Sampul_PTI.doc', 'created_at' => $now->copy()->subDays(1)],
         ];
 
         $berkasRows = [];
@@ -137,13 +138,14 @@ class DatabaseSeeder extends Seeder
             ['naskah_id' => 1, 'tahapan_id' => 4, 'user_id' => 2, 'catatan_aktivitas' => 'Penyuntingan selesai, naskah diteruskan ke tahap Layout', 'created_at' => $now->copy()->subDays(1)],
 
             ['naskah_id' => 2, 'tahapan_id' => 1, 'user_id' => 1, 'catatan_aktivitas' => 'Penulis mengunggah naskah awal, surat keaslian, dan profil penulis', 'created_at' => $now->copy()->subDays(10)],
-            ['naskah_id' => 2, 'tahapan_id' => 3, 'user_id' => 2, 'catatan_aktivitas' => 'Verifikasi Marketing lengkap, diteruskan ke tahap Editing', 'created_at' => $now->copy()->subDays(8)],
-            ['naskah_id' => 2, 'tahapan_id' => 5, 'user_id' => 2, 'catatan_aktivitas' => 'Layout selesai, diajukan permohonan ISBN ke Perpusnas', 'created_at' => $now->copy()->subDays(4)],
-            ['naskah_id' => 2, 'tahapan_id' => 7, 'user_id' => 2, 'catatan_aktivitas' => 'Desain sampul ber-ISBN selesai, siap dikirim ke Penerbit Pusat', 'created_at' => $now->copy()->subDays(2)],
+            ['naskah_id' => 2, 'tahapan_id' => 5, 'user_id' => 2, 'catatan_aktivitas' => 'Layout selesai, lanjut pembuatan Desain Sampul', 'created_at' => $now->copy()->subDays(5)],
+            ['naskah_id' => 2, 'tahapan_id' => 6, 'user_id' => 2, 'catatan_aktivitas' => 'Desain sampul selesai, diajukan permohonan ISBN ke Perpusnas', 'created_at' => $now->copy()->subDays(4)],
+            ['naskah_id' => 2, 'tahapan_id' => 7, 'user_id' => 2, 'catatan_aktivitas' => 'ISBN terbit, proses penginputan nomor & barcode ISBN ke sampul', 'created_at' => $now->copy()->subDays(3)],
+            ['naskah_id' => 2, 'tahapan_id' => 8, 'user_id' => 2, 'catatan_aktivitas' => 'Penginputan ISBN selesai, naskah siap dikirim ke Penerbit Pusat', 'created_at' => $now->copy()->subDays(2)],
 
             ['naskah_id' => 3, 'tahapan_id' => 1, 'user_id' => 1, 'catatan_aktivitas' => 'Penulis mengunggah naskah baru beserta 3 berkas syarat awal', 'created_at' => $now->copy()->subDays(6)],
-            ['naskah_id' => 3, 'tahapan_id' => 4, 'user_id' => 2, 'catatan_aktivitas' => 'Editing selesai, diteruskan ke tahap Layout', 'created_at' => $now->copy()->subDays(2)],
-            ['naskah_id' => 3, 'tahapan_id' => 5, 'user_id' => 2, 'catatan_aktivitas' => 'Layout selesai, diajukan ke portal ISBN Perpusnas', 'created_at' => $now->copy()->subHours(12)],
+            ['naskah_id' => 3, 'tahapan_id' => 5, 'user_id' => 2, 'catatan_aktivitas' => 'Layout selesai, diteruskan ke tahap Desain Sampul', 'created_at' => $now->copy()->subDays(1)],
+            ['naskah_id' => 3, 'tahapan_id' => 6, 'user_id' => 2, 'catatan_aktivitas' => 'Desain sampul selesai, diajukan ke portal ISBN Perpusnas', 'created_at' => $now->copy()->subHours(12)],
         ]);
     }
 }

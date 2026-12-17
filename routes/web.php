@@ -12,6 +12,7 @@ Route::get('/', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
 Route::post('/register', [AuthController::class, 'register'])->name('register.post');
+Route::get('/lacak', [AuthController::class, 'track'])->name('tracking.search');
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 // Portal Penulis
@@ -25,7 +26,9 @@ Route::middleware(['auth', EnsureRole::class . ':penerbit'])->prefix('penerbit')
     Route::get('/kanban', [KanbanController::class, 'index'])->name('penerbit.kanban');
     Route::get('/naskah/{naskah}', [KanbanController::class, 'show'])->name('penerbit.naskah.show');
     Route::post('/naskah/{naskah}/move', [KanbanController::class, 'move'])->name('penerbit.naskah.move');
+    Route::post('/naskah/{naskah}/catatan', [KanbanController::class, 'updateCatatan'])->name('penerbit.naskah.catatan');
     Route::post('/naskah/{naskah}/berkas', [KanbanController::class, 'uploadBerkas'])->name('penerbit.naskah.berkas');
+    Route::delete('/naskah/{naskah}', [KanbanController::class, 'destroy'])->name('penerbit.naskah.destroy');
 
     Route::get('/tahapan', [TahapanController::class, 'index'])->name('penerbit.tahapan.index');
     Route::post('/tahapan', [TahapanController::class, 'store'])->name('penerbit.tahapan.store');

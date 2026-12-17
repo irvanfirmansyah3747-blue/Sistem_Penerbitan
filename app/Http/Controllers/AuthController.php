@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\RiwayatTahapan;
+use App\Models\Tahapan;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class AuthController extends Controller
 {
@@ -63,6 +66,29 @@ class AuthController extends Controller
 
         return redirect()->route('penulis.dashboard')
             ->with('success', 'Akun penulis berhasil didaftarkan.');
+    }
+
+    public function track(Request $request)
+    {
+        $kode = strtoupper(trim((string) $request->query('kode', '')));
+        $tahapanList = Tahapan::orderBy('urutan')->get();
+        $hasil = null;
+        $riwayat = collect();
+
+        if ($kode !== '') {
+            $hasil = DB::table('v_monitoring_naskah')
+                ->where('kode_naskah', $kode)
+                ->first();
+
+            if ($hasil) {
+                $riwayat = RiwayatTahapan::with('tahapan')
+                    ->where('naskah_id', $hasil->id_naskah)
+                    ->orderByDesc('created_at')
+                    ->get();
+            }
+        }
+
+        return view('auth.track', compact('kode', 'tahapanList', 'hasil', 'riwayat'));
     }
 
     public function logout(Request $request)

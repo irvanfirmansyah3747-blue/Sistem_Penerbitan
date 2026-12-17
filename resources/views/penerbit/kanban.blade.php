@@ -6,7 +6,8 @@
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
 <style>
     .kanban-col:not(:empty) + .empty-hint { display: none; }
-    .sortable-ghost { opacity: 0.4; background: #eef2ff !important; border: 2px dashed #6366f1 !important; }
+    .sortable-ghost { opacity: 0.45; background: #eef2ff !important; border: 2px dashed #6366f1 !important; }
+    .sortable-drag { box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16) !important; transform: rotate(1deg); }
 </style>
 @endpush
 
@@ -38,7 +39,10 @@
             </nav>
         </div>
 
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2 sm:gap-3">
+            <a href="{{ route('penerbit.tahapan.index') }}" class="md:hidden text-xs font-semibold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-xl">
+                Tahapan
+            </a>
             <div class="hidden sm:flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-full">
                 <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
                 <span class="text-xs font-semibold text-slate-700">{{ Auth::user()->nama_lengkap }}</span>
@@ -66,19 +70,18 @@
             <!-- Clear 3-step visual workflow hint -->
             <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-1">
                 <span>Alur kerja:</span>
-                <span class="font-medium text-slate-700">1. Klik kartu untuk cek berkas</span>
+                <span class="font-medium text-slate-700">1. Klik kartu untuk cek &amp; unggah berkas</span>
                 <span class="text-slate-300">&rarr;</span>
-                <span class="font-medium text-slate-700">2. Unggah hasil tahapan</span>
-                <span class="text-slate-300">&rarr;</span>
-                <span class="font-medium text-slate-700">3. Geser kartu ke kolom berikutnya</span>
+                <span class="font-medium text-slate-700">2. Drag &amp; Drop kartu ke kolom tahapan tujuan</span>
+                <span class="text-[11px] text-slate-400">(di HP: tekan-tahan sebentar lalu geser)</span>
             </div>
         </div>
 
         <!-- Search Bar -->
-        <form method="GET" action="{{ route('penerbit.kanban') }}" class="flex items-center gap-2">
-            <div class="relative">
+        <form method="GET" action="{{ route('penerbit.kanban') }}" class="flex items-center gap-2 w-full sm:w-auto">
+            <div class="relative flex-1 sm:flex-initial">
                 <input type="text" name="q" value="{{ $q }}" placeholder="Cari kode, judul, atau penulis..."
-                    class="bg-white border border-slate-200/90 text-slate-800 text-xs pl-3.5 pr-3 py-2 rounded-xl w-64 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-sm">
+                    class="bg-white border border-slate-200/90 text-slate-800 text-xs pl-3.5 pr-3 py-2 rounded-xl w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-sm">
             </div>
             <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-xl text-xs font-semibold shadow-sm transition">
                 Cari
@@ -175,10 +178,19 @@
                     Penulis: <strong id="m-penulis" class="text-slate-700"></strong> (<span id="m-hp"></span>)
                 </p>
             </div>
-            <button type="button" onclick="closeModal()"
-                class="text-xs font-semibold text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg shrink-0">
-                Tutup
-            </button>
+            <div class="flex items-center gap-2 shrink-0">
+                <form id="m-delete-form" method="POST" onsubmit="return confirm('Hapus kartu naskah ini beserta seluruh berkas dan riwayatnya?')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-lg transition">
+                        Hapus Naskah
+                    </button>
+                </form>
+                <button type="button" onclick="closeModal()"
+                    class="text-xs font-semibold text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg">
+                    Tutup
+                </button>
+            </div>
         </div>
 
         <!-- Modal Body: 2 Clear Columns -->
@@ -218,46 +230,34 @@
                 </form>
             </div>
 
-            <!-- Kanan (5 kolom): Pindahkan Tahapan, Catatan, & Riwayat -->
+            <!-- Kanan (5 kolom): Catatan Penerbit & Riwayat -->
             <div class="lg:col-span-5 space-y-5">
-                <form id="m-move-form" method="POST" class="bg-indigo-50/50 border border-indigo-100 rounded-xl p-4 space-y-3">
+                <form id="m-catatan-form" method="POST" class="bg-indigo-50/50 border border-indigo-100 rounded-xl p-4 space-y-3">
                     @csrf
                     <div>
-                        <h4 class="text-xs font-bold text-slate-900">2. Pindahkan Tahapan &amp; Catatan</h4>
-                        <p class="text-[11px] text-slate-500">Perubahan otomatis tampil di dasbor penulis</p>
+                        <h4 class="text-xs font-bold text-slate-900">2. Catatan untuk Penulis</h4>
+                        <p class="text-[11px] text-slate-500">Tampil otomatis di dasbor monitoring penulis</p>
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Posisi Tahapan</label>
-                        <select name="tahapan_id" id="m-tahapan" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-semibold">
-                            @foreach ($tahapanList as $t)
-                                <option value="{{ $t->id_tahapan }}">{{ $t->urutan }}. {{ $t->nama_tahapan }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Catatan untuk Penulis (Opsional)</label>
-                        <textarea name="catatan_penerbit" id="m-catatan" rows="2"
-                            placeholder="Tulis informasi atau catatan revisi untuk penulis..."
-                            class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs"></textarea>
-                    </div>
-
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Keterangan Aktivitas</label>
-                        <input type="text" name="catatan_aktivitas" placeholder="Contoh: Selesai disunting, diteruskan ke Layouter"
-                            class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs">
+                        <textarea name="catatan_penerbit" id="m-catatan" rows="3"
+                            placeholder="Tulis informasi progres, ukuran cetak, atau catatan revisi untuk penulis..."
+                            class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"></textarea>
                     </div>
 
                     <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl text-xs shadow-sm transition">
-                        Simpan Perubahan
+                        Simpan Catatan Penerbit
                     </button>
+
+                    <div class="text-[11px] text-slate-500 bg-white/80 border border-indigo-100 rounded-lg px-3 py-2">
+                        <strong>Tips Kanban:</strong> Untuk memindahkan tahapan naskah, cukup tutup popup ini lalu <strong>geser (drag &amp; drop)</strong> kartu langsung ke kolom tujuan.
+                    </div>
                 </form>
 
                 <!-- Riwayat Ringkas -->
                 <div>
                     <h4 class="text-xs font-bold text-slate-900 mb-2.5">Jejak Riwayat Kartu</h4>
-                    <div id="m-riwayat-list" class="relative pl-3.5 border-l-2 border-slate-200 space-y-3 max-h-44 overflow-y-auto pr-1"></div>
+                    <div id="m-riwayat-list" class="relative pl-3.5 border-l-2 border-slate-200 space-y-3 max-h-48 overflow-y-auto pr-1"></div>
                 </div>
             </div>
         </div>
@@ -273,12 +273,20 @@ document.querySelectorAll('.kanban-col').forEach(col => {
     new Sortable(col, {
         group: 'kanban',
         animation: 180,
+        delay: 180,
+        delayOnTouchOnly: true,
+        touchStartThreshold: 5,
         ghostClass: 'sortable-ghost',
+        dragClass: 'sortable-drag',
         onEnd: function (evt) {
+            if (evt.from === evt.to && evt.oldIndex === evt.newIndex) {
+                return;
+            }
             const cardId = evt.item.dataset.id;
             const targetTahapId = evt.to.dataset.tahapanId;
             const urutanKartu = evt.newIndex + 1;
             const orderedIds = Array.from(evt.to.querySelectorAll('.kanban-card')).map(el => parseInt(el.dataset.id, 10));
+            const movedStage = evt.from !== evt.to;
 
             document.querySelectorAll('.kanban-col').forEach(c => {
                 c.closest('.rounded-2xl').querySelector('.col-count').textContent = c.children.length;
@@ -296,25 +304,41 @@ document.querySelectorAll('.kanban-col').forEach(col => {
                     urutan_kartu: urutanKartu,
                     ordered_ids: orderedIds
                 })
+            })
+            .then(r => r.json())
+            .then(res => {
+                if (movedStage && res.message) {
+                    showKanbanToast(res.message);
+                }
             });
         }
     });
 });
+
+function showKanbanToast(message) {
+    document.getElementById('kanban-live-toast')?.remove();
+    const el = document.createElement('div');
+    el.id = 'kanban-live-toast';
+    el.className = 'fixed bottom-5 right-5 flex items-center gap-2.5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 text-xs font-medium z-50 transition';
+    el.innerHTML = `<span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">✓</span><span>${message}</span>`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 3200);
+}
 
 function openCardModal(id) {
     fetch(`/penerbit/naskah/${id}`)
         .then(r => r.json())
         .then(d => {
             document.getElementById('m-kode').textContent = d.kode_naskah;
-            document.getElementById('m-tahap-badge').textContent = 'Tahap: ' + d.nama_tahapan;
+            document.getElementById('m-tahap-badge').textContent = 'Tahap Saat Ini: ' + d.nama_tahapan;
             document.getElementById('m-judul').textContent = d.judul_naskah;
             document.getElementById('m-penulis').textContent = d.penulis;
             document.getElementById('m-hp').textContent = d.no_hp;
-            document.getElementById('m-tahapan').value = d.tahapan_id;
             document.getElementById('m-catatan').value = d.catatan_penerbit || '';
 
-            document.getElementById('m-move-form').action = `/penerbit/naskah/${id}/move`;
+            document.getElementById('m-catatan-form').action = `/penerbit/naskah/${id}/catatan`;
             document.getElementById('m-upload-form').action = `/penerbit/naskah/${id}/berkas`;
+            document.getElementById('m-delete-form').action = `/penerbit/naskah/${id}`;
 
             const berkasHtml = d.berkas.length
                 ? d.berkas.map(b => `

@@ -65,6 +65,19 @@
             </div>
         </div>
 
+        <!-- Quick Tracking Box -->
+        <div class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 mt-4">
+            <div class="text-xs font-bold text-slate-800 mb-1">Cek Status Naskah Cepat</div>
+            <p class="text-[11px] text-slate-500 mb-3">Masukkan kode pelacakan tanpa perlu login (contoh: <span class="font-mono font-semibold text-indigo-600">NGN-2026-001</span>)</p>
+            <form method="GET" action="{{ route('tracking.search') }}" class="flex gap-2">
+                <input type="text" name="kode" required placeholder="Ketik kode naskah..."
+                    class="flex-1 px-3 py-2 bg-slate-50 focus:bg-white border border-slate-200 rounded-xl text-xs font-mono uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold px-4 py-2 rounded-xl text-xs shrink-0 transition">
+                    Lacak
+                </button>
+            </form>
+        </div>
+
         <p class="text-center text-xs text-slate-500 mt-5">
             Penulis baru belum punya akun?
             <a href="{{ route('register') }}" class="text-indigo-600 font-semibold hover:underline">Daftar di sini</a>
