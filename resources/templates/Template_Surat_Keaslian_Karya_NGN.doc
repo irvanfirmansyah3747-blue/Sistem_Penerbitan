@@ -1,0 +1,54 @@
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="utf-8">
+<title>Surat Pernyataan Keaslian Karya - PT. Nafal Global Nusantara</title>
+<style>
+  body { font-family: 'Times New Roman', serif; font-size: 12pt; line-height: 1.5; margin: 2cm; }
+  .kop { text-align: center; border-bottom: 3px double #000; padding-bottom: 8px; margin-bottom: 18px; }
+  .kop h2 { margin: 0; font-size: 14pt; }
+  .kop p { margin: 2px 0; font-size: 10pt; }
+  .judul { text-align: center; font-weight: bold; text-decoration: underline; margin-bottom: 18px; font-size: 13pt; }
+  table.form { width: 100%; border-collapse: collapse; margin: 10px 0 14px 0; }
+  table.form td { padding: 3px 4px; vertical-align: top; }
+  table.ttd { width: 100%; margin-top: 36px; }
+  table.ttd td { width: 50%; text-align: center; vertical-align: top; }
+</style>
+</head>
+<body>
+  <div class="kop">
+    <h2>PT. NAFAL GLOBAL NUSANTARA</h2>
+    <p>Jl. Utama No. 3, Kel. Iringmulyo, Kec. Metro Timur, Kota Metro, Lampung 34124</p>
+    <p>Penerbit Buku &amp; Literatur (Nafal Publishing)</p>
+  </div>
+
+  <div class="judul">SURAT PERNYATAAN KEASLIAN KARYA</div>
+
+  <p>Saya yang bertanda tangan di bawah ini:</p>
+  <table class="form">
+    <tr><td style="width:180px;">Nama Lengkap</td><td>: ........................................................................</td></tr>
+    <tr><td>NIK KTP</td><td>: ........................................................................</td></tr>
+    <tr><td>Alamat</td><td>: ........................................................................</td></tr>
+    <tr><td>Nomor Telepon / HP</td><td>: ........................................................................</td></tr>
+  </table>
+
+  <p>Dengan ini menyatakan bahwa naskah buku dengan data sebagai berikut:</p>
+  <table class="form">
+    <tr><td style="width:180px;">Judul Buku</td><td>: ........................................................................</td></tr>
+    <tr><td>Nama Penulis</td><td>: ........................................................................</td></tr>
+    <tr><td>Penerbit</td><td>: PT. Nafal Global Nusantara (Jl. Utama No. 3, Metro Timur)</td></tr>
+  </table>
+
+  <p style="text-align:justify;">
+    Adalah benar-benar merupakan karya asli saya sendiri (bebas dari unsur plagiarisme), belum pernah diterbitkan oleh penerbit lain, dan tidak melanggar hak cipta pihak mana pun. Apabila di kemudian hari ditemukan pelanggaran hak cipta, saya bersedia bertanggung jawab penuh sesuai ketentuan hukum yang berlaku.
+  </p>
+
+  <p>Demikian surat pernyataan ini saya buat dengan sebenar-benarnya untuk kelengkapan administrasi penerbitan dan pengajuan ISBN.</p>
+
+  <table class="ttd">
+    <tr>
+      <td>Mengetahui,<br>Penanggung Jawab Penerbit<br><br><br><br>( ........................................ )<br><em>Stempel &amp; Tanda Tangan</em></td>
+      <td>Kota Metro, ........................ 2026<br>Yang Menyatakan (Penulis)<br><br><br><br>( ........................................ )<br><em>Tanda Tangan Penulis</em></td>
+    </tr>
+  </table>
+</body>
+</html>
