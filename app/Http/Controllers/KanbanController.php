@@ -30,7 +30,15 @@ class KanbanController extends Controller
 
         $totalNaskah = $tahapanList->sum(fn ($t) => $t->naskah->count());
 
-        return view('penerbit.kanban', compact('tahapanList', 'q', 'totalNaskah'));
+        // Jejak naskah yang sudah melewati tiap kolom tahapan (untuk ditampilkan di kolom yang sedang kosong)
+        $riwayatLewat = RiwayatTahapan::with(['naskah.tahapan'])
+            ->orderByDesc('created_at')
+            ->get()
+            ->filter(fn ($r) => $r->naskah && $r->naskah->tahapan_id !== $r->tahapan_id)
+            ->groupBy('tahapan_id')
+            ->map(fn ($items) => $items->unique('naskah_id')->take(3));
+
+        return view('penerbit.kanban', compact('tahapanList', 'q', 'totalNaskah', 'riwayatLewat'));
     }
 
     public function show(Naskah $naskah)
@@ -75,18 +83,32 @@ class KanbanController extends Controller
             'catatan_aktivitas' => ['nullable', 'string', 'max:500'],
         ]);
 
+        $currentTahap = Tahapan::findOrFail($naskah->tahapan_id);
         $targetTahap = Tahapan::findOrFail($data['tahapan_id']);
         $user = Auth::user();
         $oldTahapId = $naskah->tahapan_id;
 
-        DB::transaction(function () use ($data, $naskah, $targetTahap, $user, $oldTahapId) {
+        if ($targetTahap->urutan < $currentTahap->urutan) {
+            $msg = 'Proses Kanban tidak dapat dimundurkan ke tahap sebelumnya.';
+            if ($request->expectsJson()) {
+                return response()->json(['status' => 'error', 'message' => $msg], 422);
+            }
+
+            return back()->withErrors(['tahapan_id' => $msg]);
+        }
+
+        $isMySql = in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true);
+
+        DB::transaction(function () use ($data, $naskah, $targetTahap, $user, $oldTahapId, $isMySql) {
             $aktivitas = !empty($data['catatan_aktivitas'])
                 ? $data['catatan_aktivitas']
                 : "Naskah dipindahkan ke tahap {$targetTahap->nama_tahapan}";
 
             try {
                 // Set session variable untuk MySQL Trigger trg_naskah_after_update_tahapan
-                DB::statement('SET @log_user_id = ?, @log_aktivitas = ?', [$user->id_users, $aktivitas]);
+                if ($isMySql) {
+                    DB::statement('SET @log_user_id = ?, @log_aktivitas = ?', [$user->id_users, $aktivitas]);
+                }
 
                 $defaultUrutan = ($oldTahapId !== $targetTahap->id_tahapan && empty($data['urutan_kartu']))
                     ? ((Naskah::where('tahapan_id', $targetTahap->id_tahapan)->max('urutan_kartu') ?? 0) + 1)
@@ -103,13 +125,15 @@ class KanbanController extends Controller
 
                 $naskah->update($updateFields);
 
-                // Fallback untuk database tanpa dukungan MySQL Trigger (seperti TiDB Cloud)
+                // Fallback untuk database tanpa dukungan MySQL Trigger (seperti TiDB Cloud / SQLite)
                 if ($oldTahapId !== $targetTahap->id_tahapan) {
                     $hasTrigger = false;
-                    try {
-                        $hasTrigger = !empty(DB::select("SHOW TRIGGERS WHERE `Trigger` = 'trg_naskah_after_update_tahapan'"));
-                    } catch (\Throwable $e) {
-                        $hasTrigger = false;
+                    if ($isMySql) {
+                        try {
+                            $hasTrigger = !empty(DB::select("SHOW TRIGGERS WHERE `Trigger` = 'trg_naskah_after_update_tahapan'"));
+                        } catch (\Throwable $e) {
+                            $hasTrigger = false;
+                        }
                     }
 
                     if (!$hasTrigger) {
@@ -142,7 +166,9 @@ class KanbanController extends Controller
                     }
                 }
             } finally {
-                DB::statement('SET @log_user_id = NULL, @log_aktivitas = NULL');
+                if ($isMySql) {
+                    DB::statement('SET @log_user_id = NULL, @log_aktivitas = NULL');
+                }
             }
         });
 
