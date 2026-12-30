@@ -15,8 +15,15 @@ class Naskah extends Model
         'tahapan_id',
         'judul_naskah',
         'catatan_penerbit',
+        'status_revisi',
+        'catatan_revisi',
         'urutan_kartu',
     ];
+
+    public function sedangRevisi(): bool
+    {
+        return !empty($this->status_revisi);
+    }
 
     public function penulis()
     {

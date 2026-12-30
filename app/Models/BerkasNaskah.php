@@ -35,6 +35,7 @@ class BerkasNaskah extends Model
         'hasil_layout' => 'Hasil Tata Letak (Layout)',
         'label_isbn' => 'Label & Barcode ISBN',
         'desain_sampul' => 'Desain Sampul Final',
+        'revisi_penulis' => 'Berkas Revisi Penulis',
     ];
 
     public function getLabelJenisAttribute(): string
@@ -44,7 +45,7 @@ class BerkasNaskah extends Model
 
     public function isBerkasPenulis(): bool
     {
-        return in_array($this->jenis_berkas, ['naskah_awal', 'surat_keaslian', 'biografi_penulis'], true);
+        return in_array($this->jenis_berkas, ['naskah_awal', 'surat_keaslian', 'biografi_penulis', 'revisi_penulis'], true);
     }
 
     public function naskah()

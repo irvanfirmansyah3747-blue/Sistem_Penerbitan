@@ -39,8 +39,8 @@
             <section class="rounded-2xl bg-forest-900 text-white p-6 sm:p-7">
                 <div class="flex flex-wrap items-center gap-2 mb-3">
                     <span class="font-mono tabular-nums text-xs font-semibold bg-white/10 text-gold-200 px-2.5 py-1 rounded-md">{{ $hasil->kode_naskah }}</span>
-                    <span class="text-xs font-semibold px-2.5 py-1 rounded-full {{ $selesaiSemua ? 'bg-emerald-400/20 text-emerald-200' : 'bg-gold-400/20 text-gold-200' }}">
-                        {{ $selesaiSemua ? 'Siap Cetak' : 'Sedang Diproses' }}
+                    <span class="text-xs font-semibold px-2.5 py-1 rounded-full {{ !empty($hasil->status_revisi) ? 'bg-rose-500/25 text-rose-200 border border-rose-400/30' : ($selesaiSemua ? 'bg-emerald-400/20 text-emerald-200' : 'bg-gold-400/20 text-gold-200') }}">
+                        {{ !empty($hasil->status_revisi) ? 'Perlu Revisi' : ($selesaiSemua ? 'Siap Cetak' : 'Sedang Diproses') }}
                     </span>
                 </div>
                 <h2 class="font-serif text-2xl font-semibold leading-snug">{{ $hasil->judul_naskah }}</h2>

@@ -51,7 +51,7 @@
                             <div class="h-full rounded-full {{ $isDone ? 'bg-forest-600' : 'bg-gold-400' }}" style="width: {{ $pct }}%"></div>
                         </div>
                         <div class="flex items-center justify-between mt-2 text-xs">
-                            <span class="font-medium {{ $isDone ? 'text-forest-700' : 'text-stone-600' }}">{{ $item->nama_tahapan }}</span>
+                            <span class="font-medium {{ $isDone ? 'text-forest-700' : 'text-stone-600' }}">{{ $item->nama_tahapan }}@if ($item->status_revisi) <span class="ml-1 text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded">Revisi</span>@endif</span>
                             <span class="text-stone-400 tabular-nums">{{ $item->urutan_tahapan }}/{{ $totalTahap }}</span>
                         </div>
                     </a>
@@ -78,8 +78,8 @@
                 <div class="rounded-2xl bg-forest-900 text-white p-6 sm:p-8">
                     <div class="flex flex-wrap items-center gap-2 mb-3.5">
                         <span class="font-mono tabular-nums text-xs font-semibold bg-white/10 text-gold-200 px-2.5 py-1 rounded-md">{{ $selectedNaskah->kode_naskah }}</span>
-                        <span class="text-xs font-semibold px-2.5 py-1 rounded-full {{ $selesaiSemua ? 'bg-emerald-400/20 text-emerald-200' : 'bg-gold-400/20 text-gold-200' }}">
-                            {{ $selesaiSemua ? 'Siap Cetak' : 'Sedang Diproses' }}
+                        <span class="text-xs font-semibold px-2.5 py-1 rounded-full {{ $selectedNaskah->sedangRevisi() ? 'bg-rose-500/25 text-rose-200 border border-rose-400/30' : ($selesaiSemua ? 'bg-emerald-400/20 text-emerald-200' : 'bg-gold-400/20 text-gold-200') }}">
+                            {{ $selectedNaskah->sedangRevisi() ? 'Perlu Revisi' : ($selesaiSemua ? 'Siap Cetak' : 'Sedang Diproses') }}
                         </span>
                     </div>
                     <h2 class="font-serif text-2xl sm:text-[28px] leading-snug font-semibold">{{ $selectedNaskah->judul_naskah }}</h2>
@@ -124,6 +124,39 @@
                             <div class="text-[11px] font-bold uppercase tracking-[0.14em] text-gold-600 mb-1">Catatan dari Tim Penerbit</div>
                             <p class="text-sm text-stone-800 leading-relaxed">{{ $selectedNaskah->catatan_penerbit }}</p>
                         </div>
+                    </div>
+                @endif
+
+                <!-- Revisi: penulis kirim berkas perbaikan -->
+                @if ($selectedNaskah->sedangRevisi())
+                    <div class="rounded-xl bg-rose-50/80 border-2 border-rose-400 p-5 sm:p-6 shadow-sm">
+                        <div class="flex flex-wrap items-center gap-2 mb-2">
+                            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-rose-700">
+                                <span class="w-2 h-2 rounded-full bg-rose-600"></span>
+                                Revisi diminta
+                            </span>
+                            @if ($selectedNaskah->status_revisi === 'dikirim')
+                                <span class="text-[11px] font-bold text-forest-800 bg-forest-100 border border-forest-300 px-2 py-0.5 rounded-full">Berkas sudah terkirim</span>
+                            @endif
+                        </div>
+                        <div class="rounded-lg bg-white border border-rose-200 px-3.5 py-2.5">
+                            <p class="text-sm font-medium text-rose-950 leading-relaxed">{{ $selectedNaskah->catatan_revisi }}</p>
+                        </div>
+                        <p class="text-xs text-rose-700/80 mt-2">Naskah ditahan di tahap {{ $selectedNaskah->tahapan->nama_tahapan }} sampai revisi selesai. Progres tidak mundur.</p>
+
+                        <form method="POST" action="{{ route('penulis.naskah.revisi', $selectedNaskah->id_naskah) }}" enctype="multipart/form-data" class="mt-4 space-y-3">
+                            @csrf
+                            <div>
+                                <label class="block text-xs font-semibold text-rose-900 mb-1">
+                                    {{ $selectedNaskah->status_revisi === 'dikirim' ? 'Kirim ulang berkas revisi' : 'Berkas revisi' }}
+                                </label>
+                                <input type="file" name="file_revisi" required class="w-full text-xs text-stone-700 file:mr-3 file:py-2 file:px-3.5 file:rounded-md file:border file:border-rose-200 file:text-xs file:font-semibold file:bg-white file:text-rose-800 hover:file:bg-rose-100">
+                                <p class="text-[11px] text-rose-700/70 mt-1">Format .doc, .docx, atau .pdf. Maksimal 20 MB.</p>
+                            </div>
+                            <input type="text" name="catatan_penulis" maxlength="500" placeholder="Catatan singkat (opsional)"
+                                class="w-full px-3 py-2 bg-white border border-rose-200 rounded-lg text-[13px] focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500">
+                            <button type="submit" class="bg-rose-700 hover:bg-rose-800 text-white font-semibold px-5 py-2.5 rounded-lg text-[13px] shadow-sm transition">Kirim revisi</button>
+                        </form>
                     </div>
                 @endif
 

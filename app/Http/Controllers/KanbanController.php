@@ -50,6 +50,8 @@ class KanbanController extends Controller
             'kode_naskah' => $naskah->kode_naskah,
             'judul_naskah' => $naskah->judul_naskah,
             'catatan_penerbit' => $naskah->catatan_penerbit,
+            'status_revisi' => $naskah->status_revisi,
+            'catatan_revisi' => $naskah->catatan_revisi,
             'tahapan_id' => $naskah->tahapan_id,
             'nama_tahapan' => $naskah->tahapan->nama_tahapan,
             'penulis' => $naskah->penulis->nama_lengkap,
@@ -58,7 +60,9 @@ class KanbanController extends Controller
                 'id_berkas_naskah' => $b->id_berkas_naskah,
                 'jenis_berkas' => $b->jenis_berkas,
                 'label_jenis' => $b->label_jenis,
-                'kategori' => $b->isBerkasPenulis() ? 'Syarat Awal' : 'Hasil Penerbit',
+                'kategori' => $b->jenis_berkas === 'revisi_penulis'
+                    ? 'Revisi Penulis'
+                    : ($b->isBerkasPenulis() ? 'Syarat Awal' : 'Hasil Penerbit'),
                 'nama_file_asli' => $b->nama_file_asli,
                 'created_at' => $b->created_at?->format('d M Y H:i'),
                 'download_url' => route('berkas.download', $b->id_berkas_naskah),
@@ -87,6 +91,15 @@ class KanbanController extends Controller
         $targetTahap = Tahapan::findOrFail($data['tahapan_id']);
         $user = Auth::user();
         $oldTahapId = $naskah->tahapan_id;
+
+        if ($naskah->sedangRevisi() && $targetTahap->id_tahapan !== $currentTahap->id_tahapan) {
+            $msg = 'Naskah sedang direvisi. Selesaikan revisi terlebih dahulu sebelum memindahkan tahap.';
+            if ($request->expectsJson()) {
+                return response()->json(['status' => 'error', 'message' => $msg], 422);
+            }
+
+            return back()->withErrors(['tahapan_id' => $msg]);
+        }
 
         if ($targetTahap->urutan < $currentTahap->urutan) {
             $msg = 'Proses Kanban tidak dapat dimundurkan ke tahap sebelumnya.';
@@ -195,6 +208,64 @@ class KanbanController extends Controller
         ]);
 
         return back()->with('success', "Catatan penerbit untuk naskah {$naskah->kode_naskah} berhasil disimpan.");
+    }
+
+    /**
+     * Langkah 1: penerbit meminta revisi. Kartu TIDAK mundur, hanya diberi penanda.
+     */
+    public function mintaRevisi(Request $request, Naskah $naskah)
+    {
+        $data = $request->validateWithBag('revisi', [
+            'alasan_revisi' => ['required', 'string', 'max:500'],
+        ]);
+
+        if ($naskah->sedangRevisi()) {
+            return back()->with('error', 'Naskah ini masih dalam proses revisi.');
+        }
+
+        DB::transaction(function () use ($naskah, $data) {
+            $naskah->update([
+                'status_revisi' => 'diminta',
+                'catatan_revisi' => $data['alasan_revisi'],
+            ]);
+
+            RiwayatTahapan::create([
+                'naskah_id' => $naskah->id_naskah,
+                'tahapan_id' => $naskah->tahapan_id,
+                'user_id' => Auth::id(),
+                'catatan_aktivitas' => 'Revisi diminta: ' . $data['alasan_revisi'],
+                'created_at' => now(),
+            ]);
+        });
+
+        return back()->with('success', "Revisi untuk naskah {$naskah->kode_naskah} diminta. Menunggu berkas dari penulis.");
+    }
+
+    /**
+     * Langkah 3: penerbit menutup revisi setelah memeriksa berkas perbaikan.
+     */
+    public function selesaiRevisi(Naskah $naskah)
+    {
+        if (!$naskah->sedangRevisi()) {
+            return back()->with('error', 'Naskah ini tidak sedang direvisi.');
+        }
+
+        DB::transaction(function () use ($naskah) {
+            $naskah->update([
+                'status_revisi' => null,
+                'catatan_revisi' => null,
+            ]);
+
+            RiwayatTahapan::create([
+                'naskah_id' => $naskah->id_naskah,
+                'tahapan_id' => $naskah->tahapan_id,
+                'user_id' => Auth::id(),
+                'catatan_aktivitas' => 'Revisi selesai, naskah dilanjutkan kembali',
+                'created_at' => now(),
+            ]);
+        });
+
+        return back()->with('success', "Revisi naskah {$naskah->kode_naskah} selesai.");
     }
 
     public function uploadBerkas(Request $request, Naskah $naskah)

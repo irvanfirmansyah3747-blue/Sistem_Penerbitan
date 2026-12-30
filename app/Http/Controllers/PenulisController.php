@@ -97,4 +97,58 @@ class PenulisController extends Controller
         return redirect()->route('penulis.dashboard', ['naskah' => $naskah->id_naskah])
             ->with('success', "Naskah {$naskah->kode_naskah} berhasil diajukan!");
     }
+
+    /**
+     * Langkah 2: penulis mengirim berkas revisi pada naskahnya sendiri.
+     */
+    public function kirimRevisi(Request $request, Naskah $naskah)
+    {
+        $user = Auth::user();
+
+        if ($naskah->user_id !== $user->id_users) {
+            abort(403, 'Anda tidak memiliki akses ke naskah ini.');
+        }
+
+        if (!$naskah->sedangRevisi()) {
+            return back()->with('error', 'Naskah ini tidak sedang diminta revisi.');
+        }
+
+        $request->validateWithBag('revisi', [
+            'file_revisi' => ['required', 'file', 'mimes:doc,docx,pdf', 'max:20480'],
+            'catatan_penulis' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        DB::transaction(function () use ($request, $naskah, $user) {
+            $file = $request->file('file_revisi');
+            $path = $file->store("naskah/{$naskah->kode_naskah}", 'local');
+
+            BerkasNaskah::create([
+                'naskah_id' => $naskah->id_naskah,
+                'uploaded_by' => $user->id_users,
+                'tahapan_id' => $naskah->tahapan_id,
+                'jenis_berkas' => 'revisi_penulis',
+                'nama_file_asli' => $file->getClientOriginalName(),
+                'path_file' => $path,
+                'created_at' => now(),
+            ]);
+
+            $naskah->update(['status_revisi' => 'dikirim']);
+
+            $aktivitas = 'Penulis mengirim berkas revisi';
+            if ($request->filled('catatan_penulis')) {
+                $aktivitas .= ': ' . $request->catatan_penulis;
+            }
+
+            RiwayatTahapan::create([
+                'naskah_id' => $naskah->id_naskah,
+                'tahapan_id' => $naskah->tahapan_id,
+                'user_id' => $user->id_users,
+                'catatan_aktivitas' => $aktivitas,
+                'created_at' => now(),
+            ]);
+        });
+
+        return redirect()->route('penulis.dashboard', ['naskah' => $naskah->id_naskah])
+            ->with('success', 'Berkas revisi berhasil dikirim. Tim penerbit akan memeriksanya.');
+    }
 }

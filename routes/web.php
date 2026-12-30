@@ -20,6 +20,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 Route::middleware(['auth', EnsureRole::class . ':penulis'])->prefix('penulis')->group(function () {
     Route::get('/dashboard', [PenulisController::class, 'index'])->name('penulis.dashboard');
     Route::post('/naskah', [PenulisController::class, 'store'])->name('penulis.naskah.store');
+    Route::post('/naskah/{naskah}/revisi', [PenulisController::class, 'kirimRevisi'])->name('penulis.naskah.revisi');
 });
 
 // Papan Kanban & Master Tahapan Tim Penerbit (Divisi Marketing & Divisi Redaksi)
@@ -29,6 +30,8 @@ Route::middleware(['auth', EnsureRole::class . ':penerbit'])->prefix('penerbit')
     Route::post('/naskah/{naskah}/move', [KanbanController::class, 'move'])->name('penerbit.naskah.move');
     Route::post('/naskah/{naskah}/catatan', [KanbanController::class, 'updateCatatan'])->name('penerbit.naskah.catatan');
     Route::post('/naskah/{naskah}/berkas', [KanbanController::class, 'uploadBerkas'])->name('penerbit.naskah.berkas');
+    Route::post('/naskah/{naskah}/revisi', [KanbanController::class, 'mintaRevisi'])->name('penerbit.naskah.revisi');
+    Route::post('/naskah/{naskah}/revisi/selesai', [KanbanController::class, 'selesaiRevisi'])->name('penerbit.naskah.revisi.selesai');
     Route::delete('/naskah/{naskah}', [KanbanController::class, 'destroy'])->name('penerbit.naskah.destroy');
 
     Route::get('/tahapan', [TahapanController::class, 'index'])->name('penerbit.tahapan.index');

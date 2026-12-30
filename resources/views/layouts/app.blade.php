@@ -55,6 +55,15 @@
         <script>setTimeout(() => document.getElementById('toast-success')?.remove(), 4200);</script>
     @endif
 
+    @php $pesanError = session('error') ?? ($errors->hasBag('revisi') ? $errors->getBag('revisi')->first() : null); @endphp
+    @if ($pesanError)
+        <div id="toast-error" class="fixed bottom-5 right-5 flex items-center gap-2.5 bg-forest-900 text-white pl-3.5 pr-4 py-3 rounded-xl shadow-xl text-sm font-medium z-[60] max-w-sm">
+            <span class="w-5 h-5 shrink-0 rounded-full bg-rose-400 text-forest-900 flex items-center justify-center text-xs font-bold">!</span>
+            <span>{{ $pesanError }}</span>
+        </div>
+        <script>setTimeout(() => document.getElementById('toast-error')?.remove(), 6000);</script>
+    @endif
+
     @stack('scripts')
 </body>
 </html>

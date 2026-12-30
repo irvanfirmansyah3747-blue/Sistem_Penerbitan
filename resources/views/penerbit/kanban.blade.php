@@ -63,11 +63,17 @@
                 <div class="grid grid-cols-[minmax(0,1fr)]">
                     <div class="kanban-col col-start-1 row-start-1 relative z-10 space-y-2.5 min-h-[170px]" data-tahapan-id="{{ $tahap->id_tahapan }}" data-urutan="{{ $tahap->urutan }}">
                         @foreach ($tahap->naskah as $kartu)
-                            <div class="kanban-card group bg-white rounded-xl p-3 xl:p-2.5 2xl:p-3.5 border border-line shadow-sm hover:border-forest-400 hover:shadow-md cursor-pointer transition"
+                            <div class="kanban-card group bg-white rounded-xl p-3 xl:p-2.5 2xl:p-3.5 border {{ $kartu->status_revisi === 'diminta' ? 'border-rose-400 ring-1 ring-rose-300/60' : ($kartu->status_revisi === 'dikirim' ? 'border-forest-500 ring-1 ring-forest-300/60' : 'border-line') }} shadow-sm hover:border-forest-400 hover:shadow-md cursor-pointer transition"
                                 data-id="{{ $kartu->id_naskah }}"
+                                data-revisi="{{ $kartu->status_revisi }}"
                                 onclick="openCardModal({{ $kartu->id_naskah }})">
-                                <div class="mb-2">
+                                <div class="mb-2 flex flex-wrap items-center gap-1">
                                     <span class="inline-block font-mono tabular-nums text-[10px] font-semibold text-forest-700 bg-forest-50 px-1.5 py-0.5 rounded whitespace-nowrap">{{ $kartu->kode_naskah }}</span>
+                                    @if ($kartu->status_revisi === 'diminta')
+                                        <span class="inline-block text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded whitespace-nowrap">Revisi</span>
+                                    @elseif ($kartu->status_revisi === 'dikirim')
+                                        <span class="inline-block text-[10px] font-bold text-forest-800 bg-forest-100 border border-forest-300 px-1.5 py-0.5 rounded whitespace-nowrap">Revisi masuk</span>
+                                    @endif
                                 </div>
                                 <div class="text-[13px] font-semibold text-stone-900 leading-snug group-hover:text-forest-800 transition break-words">{{ $kartu->judul_naskah }}</div>
                                 <div class="text-[11.5px] text-stone-500 truncate mt-1.5" title="{{ $kartu->penulis->nama_lengkap }}">{{ $kartu->penulis->nama_lengkap }}</div>
@@ -159,8 +165,35 @@
                 </form>
             </div>
 
-            <!-- Kanan: catatan & riwayat -->
+            <!-- Kanan: revisi, catatan & riwayat -->
             <div class="lg:col-span-5 space-y-6">
+                <!-- Revisi: 3 langkah (minta -> penulis kirim -> selesai) -->
+                <div class="rounded-xl border border-rose-200 bg-rose-50/50 p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="text-[13px] font-semibold text-rose-950">Revisi</div>
+                        <span id="m-revisi-badge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full"></span>
+                    </div>
+
+                    <form id="m-revisi-form" method="POST" class="space-y-2.5">
+                        @csrf
+                        <p class="text-xs text-rose-800/80 leading-relaxed">Ada typo atau kesalahan? Kartu tetap di tahap ini, hanya diberi tanda revisi.</p>
+                        <textarea name="alasan_revisi" rows="2" required maxlength="500"
+                            placeholder="Contoh: Typo di halaman 42 baris ke-3"
+                            class="w-full bg-white border border-rose-200 rounded-lg px-3 py-2 text-[13px] focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"></textarea>
+                        <button type="submit" class="w-full bg-rose-700 hover:bg-rose-800 text-white font-semibold py-2 rounded-lg text-[13px] transition">Minta revisi</button>
+                    </form>
+
+                    <form id="m-revisi-selesai-form" method="POST" class="hidden space-y-2.5">
+                        @csrf
+                        <div class="rounded-lg bg-white border border-rose-200 px-3 py-2">
+                            <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-rose-700 mb-0.5">Alasan revisi</div>
+                            <p id="m-revisi-alasan" class="text-[13px] text-rose-950 leading-relaxed"></p>
+                        </div>
+                        <p id="m-revisi-info" class="text-xs text-rose-800/80 leading-relaxed"></p>
+                        <button type="submit" class="w-full bg-forest-800 hover:bg-forest-900 text-white font-semibold py-2 rounded-lg text-[13px] transition">Revisi selesai</button>
+                    </form>
+                </div>
+
                 <form id="m-catatan-form" method="POST" class="rounded-xl bg-gold-50 border border-gold-200 p-4 space-y-3">
                     @csrf
                     <div>
@@ -207,6 +240,11 @@ document.querySelectorAll('.kanban-col').forEach(col => {
         ghostClass: 'sortable-ghost',
         dragClass: 'sortable-drag',
         onMove: function (evt) {
+            // Naskah yang sedang direvisi ditahan: boleh diurutkan di kolomnya, tidak boleh pindah tahap
+            if (evt.dragged.dataset.revisi && evt.to !== evt.from) {
+                showKanbanToast('Naskah sedang direvisi. Selesaikan revisi dulu sebelum pindah tahap.', true);
+                return false;
+            }
             // Proses hanya boleh maju: tolak jika kolom tujuan lebih awal dari kolom asal
             if (parseInt(evt.to.dataset.urutan, 10) < parseInt(evt.from.dataset.urutan, 10)) {
                 return false;
@@ -268,6 +306,23 @@ function openCardModal(id) {
             document.getElementById('m-penulis').textContent = d.penulis;
             document.getElementById('m-hp').textContent = d.no_hp;
             document.getElementById('m-catatan').value = d.catatan_penerbit || '';
+
+            document.getElementById('m-revisi-form').action = `/penerbit/naskah/${id}/revisi`;
+            document.getElementById('m-revisi-selesai-form').action = `/penerbit/naskah/${id}/revisi/selesai`;
+            const revisiBadge = document.getElementById('m-revisi-badge');
+            const revisiAktif = !!d.status_revisi;
+            document.getElementById('m-revisi-form').classList.toggle('hidden', revisiAktif);
+            document.getElementById('m-revisi-selesai-form').classList.toggle('hidden', !revisiAktif);
+            revisiBadge.classList.toggle('hidden', !revisiAktif);
+            if (revisiAktif) {
+                const masuk = d.status_revisi === 'dikirim';
+                revisiBadge.textContent = masuk ? 'Revisi masuk' : 'Menunggu penulis';
+                revisiBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full ' + (masuk ? 'bg-forest-100 text-forest-800 border border-forest-300' : 'bg-rose-100 text-rose-700 border border-rose-200');
+                document.getElementById('m-revisi-alasan').textContent = d.catatan_revisi || '';
+                document.getElementById('m-revisi-info').textContent = masuk
+                    ? 'Penulis sudah mengirim berkas revisi (lihat daftar dokumen). Periksa, lalu tutup revisi.'
+                    : 'Menunggu penulis mengirim berkas perbaikan. Kartu ditahan di tahap ini sampai revisi selesai.';
+            }
 
             document.getElementById('m-catatan-form').action = `/penerbit/naskah/${id}/catatan`;
             document.getElementById('m-upload-form').action = `/penerbit/naskah/${id}/berkas`;
